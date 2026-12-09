@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
 import java.time.Period;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,8 +41,17 @@ public class StateController {
 
     @GetMapping("/api/state")
     public Map<String, Object> state(@RequestParam(required = false) String date) {
-        LocalDate d = (date == null || date.isBlank()) ? LocalDate.now() : LocalDate.parse(date);
-        return store.read(st -> buildState(st, d));
+        LocalDate d;
+        try {
+            d = (date == null || date.isBlank()) ? LocalDate.now() : LocalDate.parse(date);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Некорректная дата, ожидается формат ГГГГ-ММ-ДД");
+        }
+
+        // 1. Под блокировкой — только мгновенный снимок состояния
+        UserState snapshot = store.read(st -> st);
+        // 2. Блокировка уже отпущена: загрузка RSS и сборка ответа — снаружи
+        return buildState(snapshot, d);
     }
 
     private Map<String, Object> buildState(UserState st, LocalDate d) {

@@ -19,6 +19,7 @@ import java.time.LocalDateTime;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class NewsService {
@@ -35,6 +36,10 @@ public class NewsService {
     }
 
     private record Cache(List<Raw> items, List<String> unavailable, LocalDateTime at) {
+    }
+
+    // Результат опроса одного источника: либо новости, либо имя упавшего источника
+    private record FeedOutcome(List<Raw> items, String failed) {
     }
 
     static final List<Feed> FEEDS = List.of(
@@ -56,7 +61,7 @@ public class NewsService {
     private final long cacheMinutes;
     private Cache cache;
 
-    private final Map<String, String> linkCategory = new HashMap<>();
+    private final Map<String, String> linkCategory = new ConcurrentHashMap<>();
 
     public NewsService(@Value("${news.cache-minutes:5}") long cacheMinutes) {
         SimpleClientHttpRequestFactory f = new SimpleClientHttpRequestFactory();
@@ -74,24 +79,42 @@ public class NewsService {
         // Сначала по убыванию релевантности, при равенстве — самые свежие сверху
         scored.sort(Comparator.comparingInt((NewsItem n) -> n.score).reversed()
                 .thenComparing(n -> n.published, Comparator.nullsLast(Comparator.reverseOrder())));
-        return new Result(scored.subList(0, Math.min(NEWS_LIMIT, scored.size())), fresh.unavailable);
+        // Копия вместо subList: наружу уходит независимый список
+        return new Result(new ArrayList<>(scored.subList(0, Math.min(NEWS_LIMIT, scored.size()))), fresh.unavailable);
     }
 
     private Cache load() {
         if (cache != null && cache.at().isAfter(LocalDateTime.now().minusMinutes(cacheMinutes))) {
             return cache;
         }
+        // Источники опрашиваем параллельно: worst case ~13 секунд (один таймаут)
+        // вместо ~39 при последовательном обходе. RestTemplate потокобезопасен,
+        // parseFeed — чистая функция без общего состояния.
+        List<FeedOutcome> outcomes = FEEDS.parallelStream()
+                .map(f -> {
+                    try {
+                        byte[] data = http.getForObject(URI.create(f.url()), byte[].class);
+                        return new FeedOutcome(parseFeed(f.name(), data), null);
+                    } catch (Exception e) {
+                        return new FeedOutcome(List.<Raw>of(), f.name()); //если источник не отвечает
+                    }
+                })
+                .toList();
+
         List<Raw> all = new ArrayList<>();
         List<String> failed = new ArrayList<>();
-        for (Feed f : FEEDS) {
-            try {
-                byte[] data = http.getForObject(URI.create(f.url()), byte[].class);
-                all.addAll(parseFeed(f.name(), data));
-            } catch (Exception e) {
-                failed.add(f.name());//если источник не отвечает
-            }
+        for (FeedOutcome o : outcomes) {
+            all.addAll(o.items());
+            if (o.failed() != null) failed.add(o.failed());
         }
-        for (Raw r : all) linkCategory.put(r.link(), r.category());
+
+        // Категории обновляем целиком, а не дописываем: иначе карта ссылок
+        // растет бесконечно и со временем съедает память
+        Map<String, String> freshLinks = new HashMap<>();
+        for (Raw r : all) freshLinks.put(r.link(), r.category());
+        linkCategory.clear();
+        linkCategory.putAll(freshLinks);
+
         Cache fresh = new Cache(all, failed, LocalDateTime.now());
         cache = fresh;
         return fresh;
@@ -160,7 +183,7 @@ public class NewsService {
         int s = 1; // базовый вес: любая новость может показаться сама по себе
 
         for (String in : st.interests) {
-            if (in.length() < 3) continue; // "кн", "е" и подобное не должны поднимать всё подряд
+            if (in.length() < 3) continue;
             if (n.category.contains(in) || in.contains(n.category)) {
                 s += 3;
                 reasons.add("совпадает с интересом «" + in + "»");
@@ -179,10 +202,10 @@ public class NewsService {
         Boolean fb = st.feedback.get(n.link);
         if (Boolean.TRUE.equals(fb)) {
             s += 4;
-            reasons.add("вы отметили её «интересно»");
+            reasons.add("вы отметили ее «интересно»");
         } else if (fb != null) {
             s -= 8;
-            reasons.add("вы отметили её «не интересно»");
+            reasons.add("вы отметили ее «не интересно»");
         }
 
         n.score = s;
