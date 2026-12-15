@@ -3,7 +3,6 @@ package com.example.PersonalDiaryApplication.service;
 import com.example.PersonalDiaryApplication.model.NewsItem;
 import com.example.PersonalDiaryApplication.model.UserState;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import org.w3c.dom.Document;
@@ -14,7 +13,6 @@ import org.xml.sax.InputSource;
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.ByteArrayInputStream;
 import java.net.URI;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -42,6 +40,11 @@ public class NewsService {
     private record FeedOutcome(List<Raw> items, String failed) {
     }
 
+    public NewsService(RestTemplate http, @Value("${news.cache-minutes:5}") long cacheMinutes) {
+        this.http = http;
+        this.cacheMinutes = cacheMinutes;
+    }
+
     static final List<Feed> FEEDS = List.of(
             new Feed("РИА Новости", "https://ria.ru/export/rss2/archive/index.xml"),
             new Feed("Лента.ру", "https://lenta.ru/rss/"),
@@ -62,15 +65,6 @@ public class NewsService {
     private Cache cache;
 
     private final Map<String, String> linkCategory = new ConcurrentHashMap<>();
-
-    public NewsService(@Value("${news.cache-minutes:5}") long cacheMinutes) {
-        SimpleClientHttpRequestFactory f = new SimpleClientHttpRequestFactory();
-        f.setConnectTimeout(Duration.ofSeconds(5)); // соединения не дольше 5 секунд
-        f.setReadTimeout(Duration.ofSeconds(8));    // ответ не дольше 8 секунд
-        this.http = new RestTemplate(f);
-        this.cacheMinutes = cacheMinutes;
-    }
-
 
     public synchronized Result scoreFor(UserState st) {
         Cache fresh = load();

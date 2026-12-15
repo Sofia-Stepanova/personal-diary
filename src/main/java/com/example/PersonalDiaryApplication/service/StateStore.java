@@ -23,8 +23,19 @@ public class StateStore {
 
     private static final Logger log = LoggerFactory.getLogger(StateStore.class);
 
-    private static final Path DIR = Path.of("data");
-    private static final Path FILE = DIR.resolve("state.json");
+
+    private final Path dir;
+    private final Path file;
+
+    public StateStore() {
+        this(Path.of("data"));
+    }
+
+    // Для тестов: изолированная папка (@TempDir)
+    public StateStore(Path dir) {
+        this.dir = dir;
+        this.file = dir.resolve("state.json");
+    }
 
     private final ObjectMapper mapper = JsonMapper.builder()
             .enable(SerializationFeature.INDENT_OUTPUT)
@@ -35,18 +46,18 @@ public class StateStore {
 
     @PostConstruct
     void init() {
-        if (!Files.exists(FILE)) {
+        if (!Files.exists(file)) {
             return;
         }
         try {
-            state = mapper.readValue(FILE.toFile(), UserState.class);
+            state = mapper.readValue(file.toFile(), UserState.class);
         } catch (Exception e) {
             String stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
                     .format(LocalDateTime.now());
-            Path backup = DIR.resolve("state.json.corrupt-" + stamp + ".json");
+            Path backup = dir.resolve("state.json.corrupt-" + stamp + ".json");
             try {
-                Files.createDirectories(DIR);
-                Files.move(FILE, backup);
+                Files.createDirectories(dir);
+                Files.move(file, backup);
                 log.error("state.json повреждён, перемещён в {}. Начинаю с пустого состояния", backup, e);
             } catch (IOException io) {
                 log.error("state.json повреждён и не перемещается ({}). Удалите файл вручную перед следующей записью",
@@ -92,15 +103,15 @@ public class StateStore {
 
     private void save(UserState snapshot) {
         try {
-            Files.createDirectories(DIR);
-            Path tmp = DIR.resolve("state.json.tmp");
+            Files.createDirectories(dir);
+            Path tmp = dir.resolve("state.json.tmp");
             mapper.writeValue(tmp.toFile(), snapshot);
             try {
-                Files.move(tmp, FILE, StandardCopyOption.REPLACE_EXISTING,
+                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING,
                         StandardCopyOption.ATOMIC_MOVE); //атомарное переименование
             } catch (AtomicMoveNotSupportedException e) {
                 // запасной путь для файловых систем без атомарного move
-                Files.move(tmp, FILE, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (Exception e) {
             throw new IllegalStateException("Не удалось сохранить состояние", e);
