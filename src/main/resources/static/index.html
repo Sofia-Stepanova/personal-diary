@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131b">
+  <title>Личный дневник</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="Личный дневник">
+        <span class="brand-mark">✦</span><span>личный дневник</span>
+      </a>
+      <span class="today-label" id="today-label">Твой день начинается здесь</span>
+    </header>
+
+    <main id="top">
+      <section class="intro">
+        <div>
+          <p class="eyebrow">ПРОСТРАНСТВО ДЛЯ СЕБЯ</p>
+          <h1>Твой маленький<br><span>мир внутри.</span></h1>
+          <p class="intro-copy">Привычки, мысли и немного вдохновения — в одном месте.</p>
+        </div>
+        <div class="intro-orbit" aria-hidden="true"><span>✧</span><i></i><b></b></div>
+      </section>
+
+      <nav class="section-nav" aria-label="Разделы">
+        <a href="#profile">Профиль</a><a href="#habits">Привычки</a><a href="#news">Новости</a><a href="#fun">Развлечения</a>
+      </nav>
+
+      <section class="panel" id="profile">
+        <div class="section-heading"><div><p class="eyebrow">01 / О ТЕБЕ</p><h2>Профиль</h2></div><span class="heading-symbol">◌</span></div>
+        <div class="error-message" id="profile-error" role="alert" hidden></div>
+        <div class="profile-summary" id="profile-summary"><p class="muted">Загружаем профиль…</p></div>
+        <form id="profile-form" class="form-grid">
+          <label>Имя<input name="name" id="profile-name" maxlength="80" placeholder="Как к тебе обращаться?"></label>
+          <label>Дата рождения<input name="birthDate" id="profile-birth" type="date" min="1900-01-01" required></label>
+          <label class="wide">Интересы <span class="hint">Через запятую, например: книги, космос, музыка</span><input name="interests" id="profile-interests" placeholder="Книги, путешествия, музыка"></label>
+          <div class="form-actions wide"><button class="button primary" type="submit">Сохранить профиль</button><span class="form-status" id="profile-status" aria-live="polite"></span></div>
+        </form>
+      </section>
+
+      <section class="panel" id="habits">
+        <div class="section-heading"><div><p class="eyebrow">02 / МАЛЕНЬКИЕ ШАГИ</p><h2>Календарь привычек</h2></div><span class="heading-symbol">▦</span></div>
+        <div class="error-message" id="habits-error" role="alert" hidden></div>
+        <div class="calendar-toolbar">
+          <div><label class="visually-hidden" for="habit-date">Выбранная дата</label><input id="habit-date" type="date"></div>
+          <span class="hint">Выбери день и отметь выполненное</span>
+        </div>
+        <form id="habit-form" class="inline-form">
+          <label class="visually-hidden" for="habit-title">Название новой привычки</label>
+          <input id="habit-title" name="title" maxlength="100" placeholder="Например, читать 15 минут" required>
+          <button class="button primary" type="submit">＋ Добавить</button>
+        </form>
+        <div id="habits-list" class="habits-list"><p class="muted">Загружаем привычки…</p></div>
+        <div class="calendar-wrap"><div class="calendar-title" id="calendar-title"></div><div class="calendar-grid" id="calendar-grid" aria-label="Календарь отметок"></div></div>
+      </section>
+
+      <section class="panel" id="news">
+        <div class="section-heading"><div><p class="eyebrow">03 / ТВОЙ ИНФОПОТОК</p><h2>Новости</h2></div><span class="heading-symbol">✳</span></div>
+        <div class="error-message" id="news-error" role="alert" hidden></div>
+        <p class="section-note">Лента подстраивается под твои интересы. Оценивай материалы, чтобы точнее настроить подборку.</p>
+        <div id="unavailable-sources" class="source-warning" hidden></div>
+        <div id="news-list" class="news-list"><p class="muted">Загружаем новости…</p></div>
+      </section>
+
+      <section class="panel" id="fun">
+        <div class="section-heading"><div><p class="eyebrow">04 / НЕМНОГО МАГИИ</p><h2>Развлечения</h2></div><span class="heading-symbol">☾</span></div>
+        <div class="error-message" id="fortune-error" role="alert" hidden></div>
+        <div class="fun-grid">
+          <article class="fun-card tarot-card">
+            <p class="eyebrow">КАРТА ДНЯ</p><div class="tarot-art" aria-hidden="true">✧<span>☾</span>✧</div>
+            <h3 id="tarot-name">Карта ещё не вытянута</h3><p class="muted" id="tarot-meaning">Посмотри, какой символ выпадет сегодня.</p>
+            <button class="button secondary" id="tarot-button" type="button">Вытянуть карту</button>
+            <p class="hint" id="tarot-note" aria-live="polite">Одну карту можно перетянуть один раз в день.</p>
+          </article>
+          <article class="fun-card dice-card">
+            <p class="eyebrow">БРОСОК КУБИКА</p><div class="dice-face" id="dice-face" aria-label="Результат броска">⚄</div>
+            <button class="button primary" id="dice-button" type="button">Бросить кубик</button>
+            <div class="history-heading"><h3>Последние броски</h3><span class="hint">до 10</span></div>
+            <ol class="dice-history" id="dice-history"><li class="muted">Пока бросков нет</li></ol>
+          </article>
+        </div>
+        <div class="horoscope" id="horoscope" hidden><p class="eyebrow">ГОРОСКОП</p><p id="horoscope-text"></p></div>
+      </section>
+    </main>
+    <footer>С заботой о себе <span>✦</span></footer>
+  </div>
+</body>
+</html>
