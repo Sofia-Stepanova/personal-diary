@@ -1,4 +1,4 @@
-package com.example.PersonalDiaryApplication;
+package com.example.PersonalDiaryApplication.controller;
 
 import com.example.PersonalDiaryApplication.model.DiceRoll;
 import com.example.PersonalDiaryApplication.model.TarotDraw;

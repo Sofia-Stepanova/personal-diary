@@ -1,6 +1,5 @@
 package com.example.PersonalDiaryApplication.controller;
 
-import com.example.PersonalDiaryApplication.StateController;
 import com.example.PersonalDiaryApplication.model.DiceRoll;
 import com.example.PersonalDiaryApplication.model.Habit;
 import com.example.PersonalDiaryApplication.model.TarotDraw;
